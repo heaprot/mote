@@ -1,0 +1,100 @@
+.Dd November 15, 2026
+.Dt mote_surface 7
+.Os libmote
+.Lb libmote
+.Sh NAME
+.Nm surface
+.Nd a paintable screen area representation
+.Sh DESCRIPTION
+A
+.Nm
+is a structure representing a paintable screen area. It is nestable, i.e. it has
+child trees of arbitrary depth. Stacking and clipping of children is parent-\
+local. Apart from just drawing the content, surfaces act as
+.Sy uievent No receivers, which enables them to handle input, resize events and
+so on.
+A
+.Nm surface
+maintains a list of children in render order, i.e. from the bottom-most one to
+the topmost.
+.Ss Input
+Input is quite predictably split into two categories:
+.Em keyboard- No and Em pointer events.
+.Em Keyboard events No obey focus: you cannot just arbitrarily send a keypress
+without having a focused
+.Nm Ns No . Unfocusable Nm Ns No s
+cannot directly receive keyboard input, although an input event from a focusable
+child may bubble if a child chooses to propagate. Keyboard events, given the
+terminal being the primary target, don't distinguish between keydown and keyup,
+they are press-only, which means that the hold-actions should be self-contained.
+.Bl -column event propagation ""
+.It Em EVENT Ta Em PROPAGATION Ta Em DESCRIPTION
+.It press Ta opaque Ta A key, potentially with modifiers, was pressed.
+.It paste Ta opaque Ta A text paste from a terminal supporting xterm's
+.Em bracketed paste No capability.
+.El
+.sp
+.Em Pointer events No don't require by focus and aren't directly affected by it,
+but they could be used by receiving
+.Nm Ns No s
+to gain one, even if they aren't marked focusable, although while possible,
+this circumvention is confusing and hence discouraged.
+.Bl -column "xxxxxx" propagation ""
+.It Em EVENT Ta Em PROPAGATION Ta Em DESCRIPTION
+.It down Ta transparent \
+Ta Pointer device button was pressed. The event reports the specific button and
+the pointer position.
+.It up Ta transparent Ta Pointer device button was released. The event
+reports the specific button and the pointer position.
+.It scroll Ta transparent Ta Scroll events. Scrolling sideways is
+supported as long as the terminal reports it.
+.It enter Ta transparent Ta Pointer has entered the
+.Nm Ns No . The event reports the position.
+.It move Ta transparent Ta Pointer has moved within the
+.Nm Ns No . The event reports the position.
+.It leave Ta transparent Ta Pointer has left the
+.Nm Ns No . The event reports the position.
+.El
+.Ss Lifecycle
+A
+.Nm
+obeys a lifecycle, which in simpler terms is yet another set of events and their
+respective handlers. Each could be null, similar to.
+.Bl -column "xxxxxxx" propagation ""
+.It Em EVENT Ta Em PROPAGATION Ta Em DESCRIPTION
+.It mount Ta opaque Ta The
+.Nm No got placed within a tree, and it doesn't yet have a size. If you want to
+negotiate the size with the parent before getting shown, you should do it here.
+.It geom Ta opaque Ta The
+.Nm No changed its dimensions or position.
+.It focus Ta opaque Ta Focus change: the
+.Nm No was (un?)focused.
+.It unmount Ta opaque Ta The
+.Nm No is about to be evicted from the tree.
+.El
+.Ss Options
+.Bl -column "xxxxxxxxxxxx" "xxxxxxxxxx" ""
+.It Em TYPE Ta Em NAME Ta Em DESCRIPTION
+.It bool Ta focusable Ta Determines if a
+.Nm No is targetable by focus.
+.It surface_trim Ta trim.x Ta Determines the horizontal trim of the content. The
+axis goes LTR.
+.It surface_trim Ta trim.y Ta Determines the vertical trim of the content. The
+axis goes UTD.
+.It u16 Ta width.min Ta Minimum width, content gets trimmed if it couldn't fit.
+0 - no limit.
+.It u16 Ta width.max Ta Maximum width. 0 - no limit.
+.It u16 Ta height.min Ta Minimum height, content gets trimmed if it couldn't
+fit. 0 - no limit.
+.It u16 Ta height.max Ta Maximum height. 0 - no limit.
+.El
+.Ss Trimming
+There are three states of the trim knob:
+.Bl -column "xxxxxxxxxxxxx" "value" ""
+.It Em VARIANT Ta Em VALUE Ta Em DESCRIPTION
+.It surftr_begin Ta 0 Ta Default. Keep the axis start, trim the axis end.
+.It surftr_center Ta 1 Ta Try to keep the center part on the screen, with a slight bias of
+1 cell towards the start of the axis when the total trim along the axis is odd.
+.It surftr_end Ta 2 Ta Keep the axis end, trim the axis start. Don't know where you'd use
+this but, for the sake of completeness, here you go.
+.El

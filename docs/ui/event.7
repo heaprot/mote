@@ -1,0 +1,29 @@
+.Dd November 15, 2026
+.Dt mote_uievent 7
+.Os libmote
+.Lb libmote
+.Sh NAME
+.Nm uievent
+.Nd a UI-adjacent state change
+.Sh DESCRIPTION
+A
+.Nm
+is a structure representing a state update intended for
+.Sy surface Ns No s. This breed of events has an Em origin Ns No , a reference
+to the initial target of an event. For instance, mouse events target the first
+clickable
+.Sy surface No at the location clicked.
+.Ss Propagation
+.Nm Ns No s have two modes of propagation:
+.Bl -column "xxxxxxxxxxx" ""
+.It Em MODE Ta Em DESCRIPTION
+.It Sy opaque Ta Stop propagation if the first
+.Sy surface
+met doesn't handle the event.
+.It Sy transparent Ta Continue propagation until the first
+.Sy surface
+that could handle the event. First handling
+.Sy surface
+is then considered its
+.Em origin Ns No .
+.El

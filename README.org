@@ -1,0 +1,154 @@
+#+title: MoTE, /the/ modular text editor
+
+*MoTE* is /the/ MOdular Text Editor, a proud member of /noun-verb/
+(selection-first) family. It draws its inspiration (and its ire) from its
+siblings and was originally written using Kakoune. It's also a love letter to
+late Bram Moolenaar, the author and subsequently the life-long maintainer of
+Vim.
+
+* Little note on the current state so you don't expect too much
+
+It's in *early* stages. I'm experimenting a lot, and commits generally diff
+all around the place, so expect amendments, WIPs, and eventually a squash around
+v0.1. I want the commit history to be /meaningful/, and experimentation of such
+extent makes it tricky.
+
+* Contributing
+
+Good news is that you could contribute issues: if you experience problems with
+the editor, you /should/ report them, I need to know if it fails on you in some
+way so I could make it better. I'm also down to have a technical discussion
+about the internals, the "why"-s and "what"-s, if you'd like to have one.
+I won't promise to always be ready to jump on a call and talk my mouth off for
+an hour or two, of course, but shoot me an email if you wanna talk, async comms
+work well.
+
+Now for the bad news. The core is mine, sorry. I treat it as a deeply personal
+project and an exercise in "how far could I get by just being stubborn?" type
+beat. I'm not accepting code contributions now, but would probably accept ones
+from the people I personally know. It's more of an effort-saving measure,
+friends are easier to reason with. You could become one and see if it leads
+anywhere, of course! But keep in mind it's a personal project of one guy on the
+internet, and that guy intends to enjoy it basically for his full lifespan. I've
+tried to talk some reason into him but he just stared at me through the mirror
+with that billion-keypress stare and I have personally decided to drop the
+topic.
+
+Also: extensions. I'd be very happy to see the extension API exercised even in
+the earlier stages. If you're daring enough, you could attempt to write and
+maintain against a moving target. Pinkie-promise I will stabilize it enough for
+you to be able to rely on its shape for a long time.
+
+* Is it even good, why the /the/?
+
+Well, you could decide that for yourself, I'm not gonna mamapapa you into any
+life-altering decisions. It has:
+
+- [X] Zero slop. It's all 100% free-range handcrafted code, any slop you might
+  encounter is human-made.
+- [X] Zero runtime dependencies beyond libc and POSIX-2008.
+- [X] Barely any build dependencies: =redo_c= and a C99 compiler capable of
+  =__asm__=.
+- [X] Insane bus factor. Fully depends on me not dying! Sweet stuff.
+- [ ] Noun-verb editing model. You preselect with movements and act on
+  selections.
+- [ ] Multicursor.
+- [ ] Event-driven architecture.
+- [ ] Client-server split.
+- [ ] Native extensibility, and that's it, I won't ever bore you with any
+  "extension language" bullshit. Use C or whatever could produce shared objects
+  of a certain shape.
+- [ ] A library filled to the brim with the very same primitives it uses, you
+  could and should use it for plugins.
+
+Platform support (current and planned) is:
+
+- [X] x86-64 / amd64, accidental primary target since I'm developing on an amd64
+  box.
+- [ ] AArch64 / arm64, the second primary target. Am I allowed to have two
+  "primary" ones?
+- [ ] ARMv7-A, secondary. Nice to have if I want to support postmarket devices,
+  which I do.
+- [ ] 64-bit RISC-V, secondary, reserved for later.
+- [ ] 32-bit RISC-V, tertiary, a compatibility target.
+- [ ] 32-bit x86, likely starting i686-ish, tertiary, a little tiny porting
+  exercise if it's even required.
+
+Maybe I'll port to something else, requests are welcome.
+
+* /"Why the hell would anyone write yet another one?"/ a.k.a. Motivation
+
+Okay, hear me out, alright?
+
+Point zero, the *disclaimer*: I don't think serious work cannot be done in
+either editor receiving the critique. Just FYI: /serious editing may happen
+entirely in =ed=, so it's barely an argument when talking about the UX and DX./
+I also deeply respect the authors of the editors catching strays here: their
+work made mine easier, demonstrating a great deal of features and concepts, and
+showing me what to avoid. I might use somewhat emotionally loaded language here,
+but it is what it is, no bad will implied.
+
+The first reason is that I wanted to write an editor for a /long long/ time,
+long before I had enough software design competence, and surely way long before
+I knew which decisions to avoid in editors.
+
+My first love was Vim, and later on, around 2024, I have finally decided to move
+on and try Neovim. While it was a solid community-driven successor for the OG,
+it had its shortcomings, and I've kept hearing about selection-first editors and
+the effort savings they produce. So I decided to bite.
+
+My first noun-verb experience was /Helix/, the
+batteries-included-but-no-plugin-system-and-no-vim-tabs-either editor. It was
+rather convenient, but every goddamn time that convenience lasted up to the
+moment I was editing an actual (sorry, a large-enough, if that helps) codebase.
+The reason for this particular shortcoming was the absence of tabs in the Vim-y
+sense, by which I mean the ability to do some sort of pane management beyond
+just splits, and the reluctance of the authors to add these. I'm not sure how
+it's even possible to live without being able to organize your work this way, so
+I naturally followed the issues about this problem, with findings along the
+lines of "here's this unofficial implementation of a plugin system, you build
+this and install this plugin to have the core functionality you ask for." Didn't
+exactly like the idea of depending on something that might change for things
+like this, so I started looking for other options after just two or three months
+using the thing. Again: solid builtins, weird opinions.
+
+/Kakoune/. Kakoune was an appealing option that doesn't restrict that behavior,
+it just puts it on your shoulders, which is arguably not that bad. Put some
+=tmux= on it and get some tabbers going, correct? Yes, it's actually a nice idea
+in comparison. Not what I'd like to see, but better. And its movement model
+wasn't stuck between Vim and Kakoune, it's actually a /GOOD/ one, a very
+/consistent/ one, very logical and doesn't involve a weird middleground. But its
+extensibility model is driven by a philosophical principle instead of focusing
+on practical value and flexibility. Making a /good/ GDB integration is a big
+big challenge, an exercise in satisfying weird limitations. This is The UNIX
+Way, I get it, but it was the final straw that broke the camel's back, it was
+the reason why I decided "it's The Time." Thanks for giving a great editing
+model and for making me attempt this too!
+
+Vim itself was also a victim of the same ailment: it had its own language, a
+rather esoteric-feeling one if you come from C-family, complete with a language
+runtime, etc., which, I would assume, took a lot of dev-hours just to be blown
+out of the water by one little Lua interpreter.
+
+So I decided to show off my own style of crazy: my extension surface is
+basically a native API through a C ABI. You link a library, your extension gets
+passed a vtable it could use to control some aspects of the editor. This kind of
+solves the extensibility problem but puts the weight of writing a good one on
+writers' shoulders, because they now have to either write some C or whatever
+could reasonably link against it, take a moment to think about the memory, God
+and maybe some other similarly profound topics. I'll exercise this API myself
+with some "official" extensions, so there will be reference material produced by
+dogfooding. LSPs, for one, won't be in core, but would be an "official" plugin.
+Why? Because I believe you deserve to choose an implementation you trust to be
+good, without having to deal with my own assumptions about beauty.
+
+It's also a deeply educational project, considering I'm reimplementing much of
+what people usually pull from libraries and making it available as a
+coherent-ish API to use alongside the so-called Main Product.
+
+* Documentation
+
+You can find some design and API documentation under =docs/=. Just remember that
+it's not yet complete, and it almost certainly /will/ change. I'll also end up
+documenting every call possible, but for things that aren't yet solid it's less
+of a priority.

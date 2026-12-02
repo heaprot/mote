@@ -1,0 +1,13 @@
+*.profile
+*.test
+*.o
+*.a
+*.so
+*.log
+
+compile_commands.json
+
+.dep.*
+.target.*
+.depend.*
+.lock.*

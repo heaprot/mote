@@ -1,0 +1,19 @@
+die()
+{
+    printf >&2 "fatal: %s\n" "${*:2}"
+    exit "$1"
+}
+
+# Look up the project root first
+REPODIR="$(pwd)"
+while ! [ -f "$REPODIR/default.profile.do" ]; do
+    if [ "$REPODIR" = "/" ]; then
+        die 1 'failed to detect the project root (traversed till /)'
+    fi
+    REPODIR="$(dirname "$REPODIR")"
+done
+
+export BUILD_FILE="$REPODIR/${BUILD_PROFILE:-default}.profile"
+redo-ifchange "$BUILD_FILE"
+export REPODIR
+source "$BUILD_FILE"

@@ -1,0 +1,71 @@
+#!/usr/bin/env sh
+set -e
+
+source "$(dirname "$0")/../../bin/load-profile"
+
+INPUT="$1"
+if ! [ -f "$INPUT" ]; then die 1 "please specify the input file"; fi
+shift
+
+case "$INPUT" in
+    *.c) ;;
+    *) die 1 "please run it against a C source file, alright?" ;;
+esac
+
+
+resolvepath()
+{
+    for file in "$@"; do
+        echo "$(realpath "$(pwd)/$file")" |
+        awk '(pos = index($0, ENVIRON["REPODIR"])) {
+             print substr($0, pos + length(ENVIRON["REPODIR"] "/libmote/")) }'
+    done
+}
+
+DEPS="$(resolvepath "$@")"
+GRAPHDEPS="$(
+    cc $CFLAGS -I "$REPODIR"/libmote/include -H "$INPUT" -fsyntax-only 2>&1 |
+        awk 'match($0, /libmote\/include/) {
+            print substr($0, RSTART + RLENGTH + 1) }')"
+
+INPUT="$(resolvepath "$INPUT")"
+OUTPUT="$(printf '%s\n' "$INPUT" | sed 's:.c$:.o.do:')"
+
+NESTING="$(printf '%s\n' "$INPUT" | awk '{ print gsub(/\//, "/") }')"
+
+if [ 10 -lt $NESTING ]; then
+    die 69 "I honestly don't know what to say about your nesting level except" \
+           '"PLEASE STOP,"' "it's like $NESTING levels deep, are you OK bud?"
+fi
+
+UNNEST="$(printf '%.*s\n' $(( $NESTING * 3 )) "../../../../../../../../../../")"
+HEAD="${UNNEST}bin/mkobj \"\$3\" ${INPUT}"
+
+if [ -n "$GRAPHDEPS" ]; then
+    if [ -n "$DEPS" ]; then DEPS="$(printf '%s\n' "$DEPS" "$GRAPHDEPS")"
+    else DEPS="$GRAPHDEPS"; fi
+fi
+
+          PADDING='                                        '
+PADDING="$PADDING"'                                        '
+
+cd "$REPODIR/libmote"
+if [ -n "$DEPS" ]; then
+    DEPS="$(printf '%s\n' "$DEPS" | sort -su)"
+    HEAD="$HEAD --"
+    MAXLEN=${#HEAD}
+    for dep in $(printf '%s\n' $DEPS | head -n-1); do
+        LEN=$(( ${#dep} + 4))
+        [ $MAXLEN -lt $LEN ] && MAXLEN=$LEN
+    done
+
+    printf '%s%.*s \\\n' "$HEAD" \
+        $(( $MAXLEN - ${#HEAD} )) "$PADDING" > "$OUTPUT"
+    for dep in $(printf '%s\n' $DEPS | head -n-1); do
+        printf '    %s%.*s \\\n' "$dep"             \
+            $(( $MAXLEN - ${#dep} - 4 )) "$PADDING" >> "$OUTPUT"
+    done
+    printf '    %s\n' "$(printf '%s\n' "$DEPS" | tail -n1)" >> "$OUTPUT"
+else
+    printf '%s\n' "$HEAD" > "$OUTPUT"
+fi
